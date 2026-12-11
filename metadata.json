@@ -1,0 +1,6 @@
+{
+  "name": "67 Meme Challenge",
+  "description": "Tocca lo schermo al ritmo del meme 6-7 tra Aaaaaaaura, Mamadou ed espressioni speciali fino a 67 tocchi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

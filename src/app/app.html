@@ -1,0 +1,260 @@
+<div
+  class="arcade-bg flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden text-[#f8fafc]"
+  style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);"
+>
+  <!-- 8-Bit Arcade Top HUD Bar -->
+  <header
+    class="z-40 flex h-13 sm:h-14 shrink-0 items-center justify-between gap-2 border-b-[3px] border-[#f8fafc] bg-[#21193d] px-3 sm:px-6"
+  >
+    <span
+      class="text-xs sm:text-sm text-[#facc15] whitespace-nowrap shrink-0 [text-shadow:2px_2px_0_#070510]"
+      style="font-family: var(--font-display);"
+    >
+      67 MEME
+    </span>
+
+    @if (phase() !== 'finished') {
+      <div
+        class="flex items-center gap-2 text-[10px] sm:text-xs text-[#e2e8f0] tabular-nums whitespace-nowrap"
+        style="font-family: var(--font-display);"
+      >
+        <span class="text-[#4ade80]">{{ tapCount() }}/{{ targetTaps }}</span>
+        <span class="text-[#64748b]" aria-hidden="true">·</span>
+        <span>{{ formattedTimer() }}S</span>
+      </div>
+    } @else {
+      <span
+        class="text-[10px] sm:text-xs text-[#4ade80] whitespace-nowrap"
+        style="font-family: var(--font-display);"
+      >
+        STAGE CLEAR
+      </span>
+    }
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        (click)="openVoicePicker()"
+        aria-label="Scegli voce"
+        class="pixel-btn-light inline-flex min-h-[38px] min-w-[38px] sm:min-h-[40px] items-center justify-center gap-1.5 bg-[#31255a] px-2 text-[10px] text-[#f8fafc] hover:bg-[#3f3173] whitespace-nowrap cursor-pointer"
+        style="font-family: var(--font-display);"
+      >
+        <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">record_voice_over</mat-icon>
+        <span class="hidden sm:inline">VOCI</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="audio.toggleMute()"
+        [attr.aria-label]="audio.muted() ? 'Attiva audio' : 'Disattiva audio'"
+        [attr.aria-pressed]="audio.muted()"
+        class="pixel-btn-light inline-flex min-h-[38px] min-w-[38px] sm:min-h-[40px] sm:min-w-[40px] items-center justify-center bg-[#31255a] text-[#f8fafc] hover:bg-[#3f3173] cursor-pointer"
+      >
+        <mat-icon class="!text-[19px] !w-[19px] !h-[19px]">
+          {{ audio.muted() ? 'volume_off' : 'volume_up' }}
+        </mat-icon>
+      </button>
+
+      @if (tapCount() > 0) {
+        <button
+          type="button"
+          (click)="resetGame()"
+          aria-label="Ricomincia partita"
+          class="pixel-btn-light inline-flex min-h-[38px] min-w-[38px] sm:min-h-[40px] sm:min-w-[40px] items-center justify-center bg-[#31255a] text-[#facc15] hover:bg-[#3f3173] cursor-pointer"
+        >
+          <mat-icon class="!text-[19px] !w-[19px] !h-[19px]">refresh</mat-icon>
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- 8-Bit Arcade HP/XP Progress Bar -->
+  @if (phase() !== 'finished') {
+    <div
+      class="relative h-3 w-full shrink-0 border-b-[3px] border-[#070510] bg-[#0c091a]"
+      aria-hidden="true"
+    >
+      <div
+        class="h-full transition-all duration-100 ease-linear"
+        [class]="
+          activeEffect() === 'mamadou'
+            ? 'bg-[#ff3366]'
+            : activeEffect() === 'aura'
+              ? 'bg-[#facc15]'
+              : 'bg-[#4ade80]'
+        "
+        [style.width.%]="progressPercent()"
+      ></div>
+    </div>
+  }
+
+  <!-- Active Play Screen -->
+  @if (phase() !== 'finished') {
+    <main
+      class="mx-auto flex w-full max-w-5xl flex-1 min-h-0 flex-col lg:grid lg:grid-cols-12 lg:items-center lg:gap-8 px-2.5 pt-2 pb-1.5 sm:px-6 lg:py-6"
+    >
+      <!-- Full-bleed mobile 8-bit LCD character viewport -->
+      <div
+        class="flex flex-1 min-h-0 w-full flex-col lg:col-span-7"
+        style="--stage-max-h: min(calc(100dvh - 122px), 650px);"
+      >
+        <app-character-stage
+          [tapCount]="tapCount()"
+          [isMirrored]="isMirrored()"
+          [pulseActive]="pulseActive()"
+          [mood]="currentMood()"
+          [activeEffect]="activeEffect()"
+          [speechText]="speechText()"
+          [floatingTaps]="floatingTaps()"
+          (stageTap)="onStageTap($event)"
+        />
+      </div>
+
+      <!-- Mobile Compact 8-Bit Bottom Status Strip -->
+      <footer
+        class="mt-1.5 flex h-10 shrink-0 items-center justify-between gap-2 border-t-[3px] border-[#31255a] bg-[#21193d] px-3 lg:hidden"
+      >
+        <span
+          class="truncate text-[10px] text-[#facc15]"
+          style="font-family: var(--font-display);"
+        >
+          {{ expressionLabel() }}
+        </span>
+        <span class="shrink-0 text-base text-[#cbd5e1] tabular-nums">
+          {{ remainingSpecialsHint() }}
+        </span>
+      </footer>
+
+      <!-- Desktop 8-Bit Arcade Cabinet Side Panel -->
+      <aside
+        class="hidden lg:col-span-5 lg:flex lg:flex-col lg:gap-5 bg-[#21193d] p-6 pixel-box"
+      >
+        <div>
+          <p
+            class="text-[10px] text-[#38bdf8]"
+            style="font-family: var(--font-display);"
+          >
+            PLAYER 1 · SFIDA 67
+          </p>
+          <h1
+            class="mt-2 text-2xl leading-snug text-[#facc15] [text-shadow:3px_3px_0_#070510]"
+            style="font-family: var(--font-display); text-wrap: balance;"
+          >
+            RITMO 6-7 ARCADE
+          </h1>
+          <p class="mt-2 text-xl leading-snug text-[#cbd5e1]">
+            Tocca o premi Spazio: six e seven con voce modificata,
+            <span class="text-[#facc15]">{{ totalAura }} Aura</span> e
+            <span class="text-[#ff3366]">{{ totalMamadou }} Mamaduh</span> a
+            sorpresa in crescendo fino a 67.
+          </p>
+        </div>
+
+        <div class="border-y-[3px] border-[#31255a] py-4">
+          <div class="flex items-baseline justify-between gap-2">
+            <span
+              class="text-[10px] text-[#94a3b8]"
+              style="font-family: var(--font-display);"
+            >
+              TOCCHI
+            </span>
+            <span class="text-lg text-[#cbd5e1] tabular-nums">
+              {{ remainingSpecialsHint() }}
+            </span>
+          </div>
+          <p
+            class="mt-2 text-3xl text-[#4ade80] tabular-nums [text-shadow:3px_3px_0_#070510]"
+            style="font-family: var(--font-display);"
+          >
+            {{ tapCount() }}<span class="text-lg text-[#94a3b8]">/{{ targetTaps }}</span>
+          </p>
+        </div>
+
+        <dl class="grid grid-cols-2 gap-y-3 gap-x-4">
+          <div>
+            <dt class="text-base text-[#94a3b8]">Stato viso</dt>
+            <dd
+              class="mt-0.5 text-[11px] text-[#facc15]"
+              style="font-family: var(--font-display);"
+            >
+              {{ expressionLabel() }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-base text-[#94a3b8]">Ritmo</dt>
+            <dd
+              class="mt-0.5 text-xs text-[#f8fafc] tabular-nums"
+              style="font-family: var(--font-display);"
+            >
+              {{ livePace() }}/S
+            </dd>
+          </div>
+          <div>
+            <dt class="text-base text-[#94a3b8]">Aaaaaaaura</dt>
+            <dd
+              class="mt-0.5 text-xs text-[#facc15] tabular-nums"
+              style="font-family: var(--font-display);"
+            >
+              {{ auraCount() }}/{{ totalAura }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-base text-[#94a3b8]">Mamaduh</dt>
+            <dd
+              class="mt-0.5 text-xs text-[#ff3366] tabular-nums"
+              style="font-family: var(--font-display);"
+            >
+              {{ mamadouCount() }}/{{ totalMamadou }}
+            </dd>
+          </div>
+        </dl>
+
+        @if (bestScore() > 0) {
+          <p
+            class="text-[10px] text-[#38bdf8] tabular-nums"
+            style="font-family: var(--font-display);"
+          >
+            HI-SCORE: {{ bestScore().toLocaleString('it-IT') }}
+          </p>
+        }
+
+        <div class="flex items-center gap-3 pt-1">
+          <button
+            type="button"
+            (click)="triggerCenterTap()"
+            class="pixel-btn inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 bg-[#facc15] px-4 py-3 text-xs text-[#141026] hover:bg-[#fde047] whitespace-nowrap shrink-0 cursor-pointer"
+            style="font-family: var(--font-display);"
+          >
+            <mat-icon class="!text-[20px] !w-5 !h-5">touch_app</mat-icon>
+            <span>TOCCA (SPAZIO)</span>
+          </button>
+
+          @if (tapCount() > 0) {
+            <button
+              type="button"
+              (click)="resetGame()"
+              class="pixel-btn-light inline-flex min-h-[48px] items-center justify-center gap-1.5 bg-[#31255a] px-3.5 py-3 text-[11px] text-[#f8fafc] hover:bg-[#3f3173] whitespace-nowrap shrink-0 cursor-pointer"
+              style="font-family: var(--font-display);"
+            >
+              <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">replay</mat-icon>
+              <span>RESET</span>
+            </button>
+          }
+        </div>
+      </aside>
+    </main>
+  } @else if (finalResult(); as result) {
+    <div class="flex-1 min-h-0 overflow-y-auto">
+      <app-victory-screen
+        [result]="result"
+        [bestScore]="bestScore()"
+        (playAgain)="resetGame()"
+      />
+    </div>
+  }
+
+  <!-- Temporary 8-Bit Browser Voice Selector Modal -->
+  @if (voicePickerOpen()) {
+    <app-voice-picker (closePicker)="voicePickerOpen.set(false)" />
+  }
+</div>
